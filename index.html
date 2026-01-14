@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EAGLE-EYE GLOBAL FORENSIC</title>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { --neon: #00ffcc; --bg: #010409; --panel: #0d1117; --danger: #f85149; }
+        body { background: var(--bg); color: #c9d1d9; font-family: 'Courier New', monospace; margin: 0; padding-bottom: 90px; }
+        .p-20 { padding: 20px; }
+        .wallet-card { background: linear-gradient(135deg, var(--neon), #1f6feb); color: #000; padding: 25px; border-radius: 20px; }
+        .glass { background: var(--panel); border: 1px solid #30363d; padding: 20px; border-radius: 15px; margin-bottom: 20px; }
+        input, select { width: 100%; padding: 15px; margin: 8px 0; background: #000; border: 1px solid #30363d; color: var(--neon); border-radius: 10px; font-size: 16px; box-sizing: border-box; }
+        .btn-main { background: var(--neon); color: #000; padding: 18px; width: 100%; border: none; border-radius: 10px; font-weight: 900; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; }
+        
+        #radar-ui { display: none; position: fixed; inset: 0; background: #000; z-index: 10000; flex-direction: column; align-items: center; justify-content: center; }
+        .radar-spinner { width: 180px; height: 180px; border: 2px solid var(--neon); border-radius: 50%; position: relative; }
+        .radar-spinner::after { content: ""; position: absolute; width: 100%; height: 100%; top: 0; left: 0; background: linear-gradient(45deg, transparent 50%, var(--neon) 100%); border-radius: 50%; animation: sweep 2s linear infinite; opacity: 0.5; }
+        @keyframes sweep { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .log-text { width: 85%; margin-top: 30px; color: var(--neon); font-size: 11px; height: 120px; overflow: hidden; }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.98); z-index: 9999; justify-content: center; align-items: center; }
+        .modal-content { background: var(--panel); width: 85%; padding: 30px; border-radius: 20px; border: 1px solid var(--neon); }
+        .nav { position: fixed; bottom: 0; width: 100%; background: #000; display: flex; justify-content: space-around; padding: 18px 0; border-top: 1px solid #30363d; }
+        .nav-item { color: #8b949e; font-size: 10px; font-weight: bold; cursor: pointer; text-align: center; }
+        .active { color: var(--neon); text-shadow: 0 0 5px var(--neon); }
+    </style>
+</head>
+<body>
+
+<div id="m-legal" class="modal" style="display: flex;"><div class="modal-content">
+    <h2 style="color:var(--neon); text-align:center;">LEGAL GATEWAY</h2>
+    <div style="font-size: 11px; color: #8b949e; line-height: 1.4;">
+        <p><strong>ABOUT:</strong> Global satellite triangulation terminal.</p>
+        <p><strong>PRIVACY:</strong> Zero-log forensic session policy.</p>
+        <p><strong>TOS:</strong> All activities are logged for administrative audit.</p>
+    </div>
+    <button class="btn-main" onclick="closeM('m-legal')" style="margin-top:20px;">I ACCEPT ALL TERMS</button>
+</div></div>
+
+<div id="m-prompt" class="modal">
+    <div class="modal-content" style="text-align:center; border-color: var(--danger);">
+        <h3 style="color:var(--danger);">ADMIN LOGIN</h3>
+        <input type="email" id="admin-e" placeholder="ADMIN EMAIL" style="border-color:var(--danger);">
+        <input type="password" id="admin-p" placeholder="ADMIN PASSWORD" style="border-color:var(--danger);">
+        <button class="btn-main" style="background:var(--danger); color:#fff;" onclick="authAdmin()">AUTH</button>
+    </div>
+</div>
+
+<div id="radar-ui">
+    <div class="radar-spinner"></div>
+    <h3 style="color:var(--neon); letter-spacing: 5px; margin-top:20px;">TRIANGULATING...</h3>
+    <div id="log-box" class="log-text"></div>
+</div>
+
+<div id="m-alert" class="modal"><div class="modal-content" style="text-align:center;"><h2 id="at" style="color:var(--neon)"></h2><p id="ab"></p><button class="btn-main" onclick="closeM('m-alert')">ACKNOWLEDGE</button></div></div>
+<div id="m-loader" class="modal"><div class="modal-content" style="text-align:center;"><h4 id="lt" style="color:var(--neon)">SYNCING...</h4></div></div>
+
+<div id="ui-login" style="height:100vh; display:flex; flex-direction:column; justify-content:center; padding:40px; text-align:center;">
+    <h1 id="logo" onclick="adm()" style="color:var(--neon); font-size:35px; letter-spacing:8px; margin:0; cursor:pointer;">EAGLE-EYE</h1>
+    <p style="color:#8b949e; font-size:10px; margin-bottom:30px;">GLOBAL GSM FORENSIC COMMAND</p>
+    <input type="tel" id="uid" placeholder="UID: PHONE NUMBER">
+    <button class="btn-main" onclick="login()">ESTABLISH SECURE LINK</button>
+</div>
+
+<div id="ui-app" style="display:none;">
+    <div class="p-20">
+        <div class="wallet-card">
+            <small id="broad" style="font-weight:bold; font-size:10px; text-transform:uppercase;"></small>
+            <div style="font-size: 38px; font-weight: 900;"><span id="cur"></span><span id="bal">0.00</span></div>
+            <div style="font-size: 10px; opacity:0.8;">UID: <span id="uid-val"></span></div>
+        </div>
+
+        <div id="tab-rec">
+            <h4 style="color:var(--neon); margin-top:25px;">GSM RECOVERY</h4>
+            <div class="glass">
+                <input type="text" id="imei" placeholder="IMEI">
+                <div style="display:flex; gap:10px;"><input type="number" id="mcc" placeholder="MCC"><input type="number" id="mnc" placeholder="MNC"></div>
+                <div style="display:flex; gap:10px;"><input type="number" id="lac" placeholder="LAC"><input type="number" id="cid" placeholder="CID"></div>
+                <button class="btn-main" onclick="startForensics()">RUN TRIANGULATION</button>
+            </div>
+        </div>
+
+        <div id="tab-wal" style="display:none;">
+            <h4 style="color:var(--neon); margin-top:25px;">FUNDING</h4>
+            <button class="btn-main" onclick="pstack()" style="background:#fff; color:#000; margin-bottom:15px;">PAYSTACK (AUTO)</button>
+            <div class="glass">
+                <p style="font-size:10px; color:#8b949e; text-align:center;">MANUAL DEPOSIT (BANK/USDT)</p>
+                <div style="font-size:11px; color:var(--neon); border:1px dashed var(--neon); padding:10px; margin-bottom:15px;">
+                    <strong>BANK:</strong> <span id="db-n"></span> | <span id="db-a"></span><br>
+                    <strong>USDT:</strong> <span id="db-u" style="word-break:break-all; font-size:9px;"></span>
+                </div>
+                <input type="number" id="f-amt" placeholder="Amount">
+                <input type="text" id="u-tx" placeholder="Transaction Ref">
+                <select id="f-meth">
+                    <option value="BANK">BANK TRANSFER</option>
+                    <option value="USDT">USDT (TRC20)</option>
+                </select>
+                <button class="btn-main" style="background:transparent; border:1px solid var(--neon); color:var(--neon);" onclick="proof()">SUBMIT PROOF</button>
+            </div>
+        </div>
+
+        <div id="tab-adm" style="display:none;">
+            <h4 style="color:var(--danger); margin-top:25px;">COMMAND CENTER</h4>
+            <div id="pending-list" style="margin-bottom:20px;"></div>
+            <div class="glass">
+                <p style="color:var(--danger); font-size:10px;">GLOBAL OVERWRITE</p>
+                <input type="number" id="c-fngn" placeholder="Price (NGN)">
+                <input type="number" id="c-fusd" placeholder="Price (USD)">
+                <input type="text" id="c-bn" placeholder="Bank Name">
+                <input type="text" id="c-ba" placeholder="Account">
+                <input type="text" id="c-usdt" placeholder="USDT Address">
+                <input type="text" id="c-br" placeholder="Broadcast Msg">
+                <button class="btn-main" style="background:var(--danger); color:#fff;" onclick="saveC()">SAVE SYSTEM CHANGES</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="nav" id="nav-ui" style="display:none;">
+    <div class="nav-item active" onclick="nav('rec', this)">RECOVERY</div>
+    <div class="nav-item" onclick="nav('wal', this)">WALLET</div>
+    <div id="adm-nav" class="nav-item" style="display:none; color:var(--danger);" onclick="nav('adm', this)">ADMIN</div>
+    <div class="nav-item" onclick="location.reload()" style="color:var(--danger)">EXIT</div>
+</div>
+
+<script>
+    const GAS = "https://script.google.com/macros/s/AKfycbzzn8c5OxZv38ngsy3t-mCHIYlnUSefJSAWzUIfmtDY-vbVNzKSulcSHq3oqWPDzDRLmg/exec"; 
+    let UID = null, clicks = 0, PS_PUB = "";
+
+    function showL(t){ document.getElementById('lt').innerText = t; document.getElementById('m-loader').style.display='flex'; }
+    function hideL(){ document.getElementById('m-loader').style.display='none'; }
+    function pop(t, b){ document.getElementById('at').innerText=t; document.getElementById('ab').innerText=b; document.getElementById('m-alert').style.display='flex'; }
+    function closeM(i){ document.getElementById(i).style.display='none'; }
+
+    function adm(){ clicks++; if(clicks >= 6){ document.getElementById('m-prompt').style.display='flex'; clicks=0; } }
+    
+    function authAdmin(){
+        const e = document.getElementById('admin-e').value;
+        const p = document.getElementById('admin-p').value;
+        showL("VERIFYING...");
+        fetch(`${GAS}?action=admin_login&email=${e}&pass=${p}`).then(r=>r.json()).then(res => {
+            hideL(); 
+            if(res.status==="AUTHORIZED"){ 
+                localStorage.setItem('adm_e', e); localStorage.setItem('adm_p', p);
+                document.getElementById('m-prompt').style.display='none';
+                document.getElementById('adm-nav').style.display='block'; 
+                nav('adm'); 
+            } else { pop("DENIED", "Access Revoked."); }
+        });
+    }
+
+    function login(){
+        UID = document.getElementById('uid').value; if(!UID) return; showL("SYNCING...");
+        fetch(`${GAS}?action=login&phone=${UID}`).then(r=>r.json()).then(res => {
+            hideL(); document.getElementById('ui-login').style.display='none'; document.getElementById('ui-app').style.display='block'; document.getElementById('nav-ui').style.display='flex';
+            document.getElementById('bal').innerText = res.bal; document.getElementById('cur').innerText = res.curr==="USD"?"$":"₦";
+            document.getElementById('uid-val').innerText = UID; document.getElementById('broad').innerText = res.config.Broadcast;
+            document.getElementById('db-n').innerText = res.config.Bank_Name; document.getElementById('db-a').innerText = res.config.Bank_Acc;
+            document.getElementById('db-u').innerText = res.config.USDT; PS_PUB = res.config.PS_PUB;
+        });
+    }
+
+    async function startForensics() {
+        document.getElementById('radar-ui').style.display = 'flex';
+        const box = document.getElementById('log-box'); box.innerHTML = "";
+        const logs = ["S-Link Connected...", "Tower Pinging...", "GPS Resolving...", "PDF Rendering..."];
+        for (let l of logs) { box.innerHTML += ">> "+l+"<br>"; await new Promise(r => setTimeout(r, 800)); }
+        const q = `&phone=${UID}&mcc=${document.getElementById('mcc').value}&mnc=${document.getElementById('mnc').value}&lac=${document.getElementById('lac').value}&cid=${document.getElementById('cid').value}`;
+        fetch(`${GAS}?action=forensic_search`+q).then(r=>r.json()).then(res => {
+            document.getElementById('radar-ui').style.display = 'none';
+            if(res.status === "SUCCESS") {
+                const { jsPDF } = window.jspdf; const doc = new jsPDF();
+                doc.text("FORENSIC REPORT", 10, 10);
+                doc.text(`Location: ${res.address}`, 10, 20);
+                doc.addImage(res.map_img, 'JPEG', 10, 30, 180, 100);
+                doc.save(`REPORT.pdf`); login();
+            } else pop("FAILED", "Insufficient Balance.");
+        });
+    }
+
+    function pstack() {
+        let h = PaystackPop.setup({
+            key: PS_PUB, email: 'user@eagleeye.com', amount: document.getElementById('f-amt').value * 100,
+            callback: (res) => {
+                showL("VERIFYING...");
+                fetch(`${GAS}?action=verify_paystack&phone=${UID}&ref=${res.reference}`).then(r=>r.json()).then(res => {
+                    hideL(); if(res.status==="SUCCESS") { pop("SUCCESS", "Wallet Credited."); login(); }
+                });
+            }
+        });
+        h.openIframe();
+    }
+
+    function proof(){
+        showL("SENDING...");
+        const q = `&action=submit_proof&phone=${UID}&amount=${document.getElementById('f-amt').value}&txid=${document.getElementById('u-tx').value}&method=${document.getElementById('f-meth').value}`;
+        fetch(`${GAS}`+q).then(()=> { hideL(); pop("SENT", "Pending Approval."); });
+    }
+
+    function nav(t, e){
+        ['rec','wal','adm'].forEach(x => document.getElementById('tab-'+x).style.display = x===t?'block':'none');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); if(e) e.classList.add('active');
+        if(t==='adm') loadAdm();
+    }
+
+    function loadAdm(){
+        const e = localStorage.getItem('adm_e'); const p = localStorage.getItem('adm_p');
+        fetch(`${GAS}?action=get_pending&email=${e}&pass=${p}`).then(r=>r.json()).then(res => {
+            let h = "";
+            res.data.forEach((r, i) => { if(i>0 && r[5]==="PENDING") h+=`<div class='glass' style='font-size:10px;'>USER: ${r[1]} | ${r[3]}: ${r[2]}<br><button onclick="appr('${r[1]}',${r[2]},${i})">APPROVE</button></div>`; });
+            document.getElementById('pending-list').innerHTML = h || "No pending entries.";
+        });
+    }
+
+    function appr(p, a, r){
+        const e = localStorage.getItem('adm_e'); const pass = localStorage.getItem('adm_p'); showL("CREDITING..."); 
+        fetch(`${GAS}?action=approve_fund&email=${e}&pass=${pass}&target_phone=${p}&amount=${a}&row=${r}`).then(()=>{ hideL(); loadAdm(); login(); }); 
+    }
+    
+    function saveC(){
+        const e = localStorage.getItem('adm_e'); const p = localStorage.getItem('adm_p'); showL("SAVING...");
+        const q = `&action=update_settings&email=${e}&pass=${p}&fee_ngn=${document.getElementById('c-fngn').value}&fee_usd=${document.getElementById('c-fusd').value}&bank_name=${document.getElementById('c-bn').value}&bank_acc=${document.getElementById('c-ba').value}&usdt=${document.getElementById('c-usdt').value}&broadcast=${document.getElementById('c-br').value}`;
+        fetch(`${GAS}`+q).then(()=>{ hideL(); pop("SAVED", "System parameters updated."); login(); });
+    }
+</script>
+</body>
+</html>
